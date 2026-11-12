@@ -123,7 +123,11 @@ final class CatalogProductCardResource extends JsonResource
     private function priceLabel(Product $product, bool $isSold, bool $isReserve, bool $isPublished): string
     {
         if ($isSold) {
-            return 'Продано';
+            return match ($product->productStatus?->name) {
+                'Ревизия' => 'По запросу',
+                'Холд', 'Архив' => 'Снят с продажи',
+                default => 'Продано',
+            };
         }
 
         if ($isReserve) {

@@ -8,12 +8,12 @@ export type CatalogPrice = {
 };
 
 export function formatCatalogPrice(price: CatalogPrice | null | undefined): string {
-    if (price?.isSold) {
-        return 'Продано';
-    }
-
     if (price?.label) {
         return price.label;
+    }
+
+    if (price?.isSold) {
+        return 'Продано';
     }
 
     if (price?.isReserve) {

@@ -143,6 +143,32 @@ final class CatalogResourcesTest extends TestCase
         self::assertSame(['amount' => null, 'isPublished' => false, 'isReserve' => true, 'isSold' => false, 'label' => 'Резерв', 'comment' => null], $resource['price']);
     }
 
+    public function test_product_resources_use_status_specific_price_labels(): void
+    {
+        $category = Category::query()->create(['name' => 'Станки', 'slug' => 'stanki']);
+
+        foreach (['Ревизия' => 'По запросу', 'Холд' => 'Снят с продажи', 'Архив' => 'Снят с продажи', 'Продано' => 'Продано'] as $name => $label) {
+            $status = ProductStatus::query()->create(['name' => $name]);
+            $product = Product::query()->create([
+                'name' => 'Станок',
+                'title' => 'Станок',
+                'category_id' => $category->id,
+                'product_status_id' => $status->id,
+                'price' => 95000,
+                'show_price' => true,
+                'published_at' => now(),
+            ]);
+
+            foreach ([CatalogProductCardResource::class, CatalogProductDetailResource::class] as $resourceClass) {
+                $resource = (new $resourceClass($product))->resolve();
+
+                self::assertSame($label, $resource['price']['label'], $name);
+                self::assertNull($resource['price']['amount']);
+                self::assertFalse($resource['price']['isPublished']);
+            }
+        }
+    }
+
     public function test_product_card_resource_uses_og_image_when_main_image_is_missing(): void
     {
         $category = Category::query()->create(['name' => 'Токарные станки', 'slug' => 'tokarnye-stanki']);

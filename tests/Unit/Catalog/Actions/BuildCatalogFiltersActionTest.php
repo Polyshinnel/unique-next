@@ -114,6 +114,32 @@ final class BuildCatalogFiltersActionTest extends TestCase
         );
     }
 
+    public function test_category_filters_keep_sibling_sort_order_after_removing_empty_categories(): void
+    {
+        $this->product(['category_id' => $this->childCategory->id]);
+        $prioritizedChild = Category::query()->create([
+            'name' => 'Приоритетный подраздел',
+            'slug' => 'priority-child',
+            'parent_id' => $this->rootCategory->id,
+            'sort_order' => 1,
+        ]);
+        Category::query()->create([
+            'name' => 'Пустой подраздел',
+            'slug' => 'empty-child',
+            'parent_id' => $this->rootCategory->id,
+            'sort_order' => 0,
+        ]);
+        $this->product(['category_id' => $prioritizedChild->id]);
+
+        $filters = (new BuildCatalogFiltersAction)->execute($this->rootCategory, []);
+
+        self::assertSame(
+            [$prioritizedChild->id, $this->childCategory->id],
+            array_column($filters['categories'][0]['children'], 'id'),
+        );
+        self::assertSame(2, $filters['categories'][0]['count']);
+    }
+
     public function test_reference_counters_ignore_only_their_own_active_filter(): void
     {
         $this->product(['equipment_availability_id' => $this->available->id, 'equipment_state_id' => $this->usedState->id]);

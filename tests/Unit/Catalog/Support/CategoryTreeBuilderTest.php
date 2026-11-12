@@ -121,6 +121,35 @@ final class CategoryTreeBuilderTest extends TestCase
         self::assertSame($child->id, $tree[2]['children'][0]['id']);
     }
 
+    public function test_it_sorts_siblings_at_every_level_by_sort_order_name_and_id(): void
+    {
+        $parentId = null;
+        $expectedIdsByLevel = [];
+
+        for ($level = 0; $level < 3; $level++) {
+            $categories = [];
+
+            foreach ([['Beta', null], ['Alpha', null], ['Beta', 1], ['Alpha', 1], ['Alpha', 1], ['Zeta', 0]] as $index => [$name, $sortOrder]) {
+                $categories[] = Category::query()->create([
+                    'name' => $name,
+                    'slug' => "category-{$level}-{$index}",
+                    'parent_id' => $parentId,
+                    'sort_order' => $sortOrder,
+                ]);
+            }
+
+            $expectedIdsByLevel[] = array_map(fn (int $index): int => $categories[$index]->id, [5, 3, 4, 2, 1, 0]);
+            $parentId = $categories[5]->id;
+        }
+
+        $nodes = (new CategoryTreeBuilder)->tree();
+
+        foreach ($expectedIdsByLevel as $expectedIds) {
+            self::assertSame($expectedIds, array_column($nodes, 'id'));
+            $nodes = $nodes[0]['children'];
+        }
+    }
+
     public function test_descendant_ids_include_current_category_and_all_nested_children(): void
     {
         $root = Category::query()->create([

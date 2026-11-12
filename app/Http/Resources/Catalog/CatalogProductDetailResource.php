@@ -177,7 +177,11 @@ final class CatalogProductDetailResource extends JsonResource
     private function salePriceLabel(Product $product): string
     {
         if ($this->isSoldProduct($product)) {
-            return 'Продано';
+            return match ($product->productStatus?->name) {
+                'Ревизия' => 'По запросу',
+                'Холд', 'Архив' => 'Снят с продажи',
+                default => 'Продано',
+            };
         }
 
         if ($product->productStatus?->name === 'Резерв') {
