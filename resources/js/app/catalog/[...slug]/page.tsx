@@ -273,7 +273,9 @@ function ProductShowPage({
     const manager = product.manager;
     const productImages = product.images.length ? product.images : [product.imageUrl];
     const isSold = product.price.isSold === true;
-    const availability = isSold ? 'Продано' : product.availability?.name;
+    const availability = isSold || product.price.isReserve
+        ? formatCatalogPrice(product.price)
+        : product.availability?.name;
     const productSku = product.sku ?? 'уточняется';
     const feedbackMessage = `Добрый день! Меня заинтересовал станок ${productSku}, прошу связаться со мной в ближайшее время.`;
     const state = product.state?.name;
