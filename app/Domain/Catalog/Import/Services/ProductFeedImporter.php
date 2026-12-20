@@ -9,6 +9,7 @@ use App\Domain\Catalog\Import\Resolvers\RegionResolver;
 use App\Domain\Catalog\Import\Resolvers\StatusResolvers;
 use App\Domain\Catalog\Import\Resolvers\TagResolver;
 use App\Domain\Catalog\Import\Services\Concerns\WritesProductFromAdvertisement;
+use App\Domain\Catalog\Import\Support\MarketingClassification;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ final class ProductFeedImporter
     ) {}
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
+     * @param  null|callable(string, array<string, mixed>): void  $progress
      */
     public function import(string $url, bool $updateExisting = false, ?callable $progress = null): ImportResult
     {
@@ -83,6 +84,10 @@ final class ProductFeedImporter
                         $product = $this->findExistingProduct($advertisement);
 
                         if ($product !== null && ! $updateExisting) {
+                            $product->fill(MarketingClassification::attributes($advertisement));
+                            if ($product->isDirty()) {
+                                $product->save();
+                            }
                             $skipped++;
 
                             return;
@@ -167,7 +172,7 @@ final class ProductFeedImporter
     }
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
+     * @param  null|callable(string, array<string, mixed>): void  $progress
      */
     private function logAdvertisementProgress(
         ?callable $progress,
@@ -192,8 +197,8 @@ final class ProductFeedImporter
     }
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
-     * @param array<string, mixed> $context
+     * @param  null|callable(string, array<string, mixed>): void  $progress
+     * @param  array<string, mixed>  $context
      */
     private function reportProgress(?callable $progress, string $event, array $context): void
     {

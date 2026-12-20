@@ -135,7 +135,7 @@ final class FeedParser
     /**
      * @template T
      *
-     * @param callable(SimpleXMLElement): T $mapper
+     * @param  callable(SimpleXMLElement): T  $mapper
      * @return iterable<T>
      */
     private function iterateTopLevelItems(
@@ -235,7 +235,23 @@ final class FeedParser
             technicalCharacteristics: $this->htmlContentOrNull($node->technical_characteristics),
             mainInfo: $this->htmlContentOrNull($node->main_info),
             additionalInfo: $this->htmlContentOrNull($node->additional_info),
+            marketingClassification: $this->marketingClassification($node),
         );
+    }
+
+    /** @return array<string, ?string> */
+    private function marketingClassification(SimpleXMLElement $node): array
+    {
+        $values = [];
+
+        foreach (['partnership_level', 'margin_level', 'liquidity_level'] as $field) {
+            if (isset($node->{$field})) {
+                $value = trim((string) $node->{$field});
+                $values[$field] = $value === '' ? null : $value;
+            }
+        }
+
+        return $values;
     }
 
     private function mapManager(SimpleXMLElement $node): ?ManagerData
@@ -352,7 +368,7 @@ final class FeedParser
 
     private function openReader(string $path): XMLReader
     {
-        $reader = new XMLReader();
+        $reader = new XMLReader;
         $reader->open($path, null, LIBXML_COMPACT | LIBXML_NONET | LIBXML_NOCDATA | LIBXML_NOBLANKS);
 
         return $reader;

@@ -5,9 +5,10 @@ namespace App\Domain\Catalog\Import\Data;
 final readonly class AdvertisementData
 {
     /**
-     * @param list<RegionData> $regions
-     * @param list<string> $tags
-     * @param list<MediaItemData> $media
+     * @param  list<RegionData>  $regions
+     * @param  list<string>  $tags
+     * @param  list<MediaItemData>  $media
+     * @param  array<string, ?string>  $marketingClassification
      */
     public function __construct(
         public int $externalId,
@@ -35,5 +36,6 @@ final readonly class AdvertisementData
         public ?string $technicalCharacteristics,
         public ?string $mainInfo,
         public ?string $additionalInfo,
+        public array $marketingClassification = [],
     ) {}
 }

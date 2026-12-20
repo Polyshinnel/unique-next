@@ -58,6 +58,13 @@ class ProductForm
                             ->placeholder('Не указан')
                             ->columnSpanFull(),
                     ]),
+                Section::make('Маркетинговая классификация P/M/L')
+                    ->columns(3)
+                    ->schema([
+                        self::classificationEntry('partnership_level', 'Уровень партнёрства'),
+                        self::classificationEntry('margin_level', 'Индекс маржинальности'),
+                        self::classificationEntry('liquidity_level', 'Индекс ликвидности'),
+                    ]),
                 Section::make('SEO')
                     ->schema([
                         TextInput::make('title')
@@ -82,6 +89,16 @@ class ProductForm
                             ->helperText('Файл будет сохранён в storage/app/public/catalog и доступен по пути /storage/catalog/...'),
                     ]),
             ]);
+    }
+
+    private static function classificationEntry(string $field, string $label): TextEntry
+    {
+        return TextEntry::make($field)
+            ->label($label)
+            ->state(static fn (Product $record): ?string => $record->{$field})
+            ->badge()
+            ->color('primary')
+            ->placeholder('Не указан');
     }
 
     private static function resolveMainImagePath(Product $record): ?string

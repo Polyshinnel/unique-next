@@ -21,6 +21,9 @@ final class Product extends Model
      */
     protected $fillable = [
         'external_id',
+        'partnership_level',
+        'margin_level',
+        'liquidity_level',
         'name',
         'sku',
         'slug',
@@ -40,6 +43,15 @@ final class Product extends Model
     ];
 
     /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'partnership_level',
+        'margin_level',
+        'liquidity_level',
+    ];
+
+    /**
      * @var array<string, string>
      */
     protected $casts = [
@@ -50,7 +62,7 @@ final class Product extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (self $product): void {
+        self::creating(function (self $product): void {
             if (filled($product->slug) || ! filled($product->sku)) {
                 return;
             }

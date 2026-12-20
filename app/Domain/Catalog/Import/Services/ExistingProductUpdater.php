@@ -4,6 +4,7 @@ namespace App\Domain\Catalog\Import\Services;
 
 use App\Domain\Catalog\Import\Data\AdvertisementData;
 use App\Domain\Catalog\Import\Resolvers\StatusResolvers;
+use App\Domain\Catalog\Import\Support\MarketingClassification;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,7 @@ final class ExistingProductUpdater
     ) {}
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
+     * @param  null|callable(string, array<string, mixed>): void  $progress
      */
     public function update(string $url, ?callable $progress = null): ExistingProductUpdateResult
     {
@@ -139,6 +140,7 @@ final class ExistingProductUpdater
     private function updateProduct(Product $product, AdvertisementData $advertisement): bool
     {
         $product->fill([
+            ...MarketingClassification::attributes($advertisement),
             'external_id' => $product->external_id ?? $advertisement->externalId,
             'product_status_id' => $advertisement->statusExternalId !== null
                 ? $this->statuses->productStatusByExternalId($advertisement->statusExternalId)?->getKey()
@@ -183,8 +185,8 @@ final class ExistingProductUpdater
     }
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
-     * @param array<string, mixed> $context
+     * @param  null|callable(string, array<string, mixed>): void  $progress
+     * @param  array<string, mixed>  $context
      */
     private function reportProgress(?callable $progress, string $event, array $context): void
     {
