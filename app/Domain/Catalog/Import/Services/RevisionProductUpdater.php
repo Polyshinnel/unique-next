@@ -76,6 +76,11 @@ final class RevisionProductUpdater
 
             foreach ($this->parser->advertisements($path) as $advertisement) {
                 $processed++;
+                if (! $advertisement->catalogPrimary) {
+                    $skipped++;
+
+                    continue;
+                }
 
                 try {
                     $product = $this->findExistingProduct($advertisement);

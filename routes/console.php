@@ -15,8 +15,8 @@ Schedule::command('catalog:import-products')
     ->onOneServer()
     ->runInBackground();
 
-Schedule::command('catalog:update-existing-products')
-    ->cron('5,35 * * * *')
+Schedule::command('catalog:update-existing-products --sync')
+    ->everyMinute()
     ->withoutOverlapping()
     ->environments(['production'])
     ->onOneServer()

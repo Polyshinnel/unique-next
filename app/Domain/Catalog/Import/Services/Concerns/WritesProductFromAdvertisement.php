@@ -11,6 +11,7 @@ use App\Domain\Catalog\Import\Resolvers\StatusResolvers;
 use App\Domain\Catalog\Import\Resolvers\TagResolver;
 use App\Domain\Catalog\Import\Services\FeedParser;
 use App\Domain\Catalog\Import\Support\MarketingClassification;
+use App\Domain\Catalog\Import\Support\PanelLifecycle;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductAdditionalInfo;
 use App\Domain\Catalog\Models\ProductCheck;
@@ -91,6 +92,7 @@ trait WritesProductFromAdvertisement
 
         return [
             ...MarketingClassification::attributes($advertisement),
+            ...PanelLifecycle::attributes($advertisement),
             'external_id' => $advertisement->externalId,
             'description' => null,
             'og_image' => null,

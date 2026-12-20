@@ -106,9 +106,9 @@ final class CatalogProductCardResource extends JsonResource
      */
     private function price(Product $product): array
     {
-        $isSold = ! in_array($product->productStatus?->name, ['В продаже', 'Резерв'], true);
+        $isSold = ! in_array($product->productStatus?->name, ['В продаже', 'Резерв', 'Актуализация'], true);
         $isReserve = $product->productStatus?->name === 'Резерв';
-        $isPublished = (bool) $product->show_price && ! $isReserve && ! $isSold;
+        $isPublished = (bool) $product->show_price && $product->productStatus?->name === 'В продаже';
 
         return [
             'amount' => $isPublished && $product->price !== null ? (string) $product->price : null,
@@ -116,7 +116,7 @@ final class CatalogProductCardResource extends JsonResource
             'isReserve' => $isReserve,
             'isSold' => $isSold,
             'label' => $this->priceLabel($product, $isSold, $isReserve, $isPublished),
-            'comment' => $product->price_comment,
+            'comment' => $product->productStatus?->name === 'Актуализация' ? null : $product->price_comment,
         ];
     }
 

@@ -76,6 +76,11 @@ final class ProductFeedImporter
 
             foreach ($this->parser->advertisements($path) as $advertisement) {
                 $processed++;
+                if (! $advertisement->catalogPrimary) {
+                    $skipped++;
+
+                    continue;
+                }
 
                 try {
                     $wasCreated = false;

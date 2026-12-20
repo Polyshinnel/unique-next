@@ -236,6 +236,9 @@ final class FeedParser
             mainInfo: $this->htmlContentOrNull($node->main_info),
             additionalInfo: $this->htmlContentOrNull($node->additional_info),
             marketingClassification: $this->marketingClassification($node),
+            equipmentStatus: isset($node->product_status) ? $this->stringOrNull($node->product_status) : null,
+            manuallyActivated: isset($node->manually_activated) ? $this->boolFromValue($node->manually_activated) : null,
+            catalogPrimary: ! isset($node->catalog_primary) || $this->boolFromValue($node->catalog_primary),
         );
     }
 

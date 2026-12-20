@@ -40,6 +40,8 @@ final class Product extends Model
         'price_comment',
         'region_id',
         'published_at',
+        'panel_equipment_status',
+        'panel_manually_activated',
     ];
 
     /**
@@ -58,6 +60,7 @@ final class Product extends Model
         'price' => 'decimal:2',
         'show_price' => 'bool',
         'published_at' => 'datetime',
+        'panel_manually_activated' => 'bool',
     ];
 
     protected static function booted(): void

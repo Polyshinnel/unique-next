@@ -90,7 +90,7 @@ final class CatalogProductDetailResource extends JsonResource
      */
     private function characteristicBlocks(Product $product): array
     {
-        $isSold = $this->isSoldProduct($product);
+        $isSold = $this->isSoldProduct($product) && $product->productStatus?->name !== 'Ревизия';
         $blocks = collect([
             ['title' => 'Основные характеристики', 'content' => $product->mainCharacteristics?->content],
             ['title' => 'Основная информация', 'content' => $product->mainInfo?->content],
@@ -116,7 +116,9 @@ final class CatalogProductDetailResource extends JsonResource
     private function saleConditionsHtml(Product $product): string
     {
         $price = $this->salePriceLabel($product);
-        $comment = $this->utf8($product->price_comment);
+        $comment = in_array($product->productStatus?->name, ['Актуализация', 'Ревизия'], true)
+            ? null
+            : $this->utf8($product->price_comment);
 
         return collect([
             '<p class="product-sale-price">Цена: <strong>'.e($price).'</strong></p>',
@@ -188,7 +190,7 @@ final class CatalogProductDetailResource extends JsonResource
             return 'Резерв';
         }
 
-        if ((bool) $product->show_price && $product->price !== null) {
+        if ($product->productStatus?->name === 'В продаже' && $product->show_price && $product->price !== null) {
             return number_format((float) $product->price, 0, '.', ' ').' ₽';
         }
 
@@ -197,7 +199,7 @@ final class CatalogProductDetailResource extends JsonResource
 
     private function isSoldProduct(Product $product): bool
     {
-        return ! in_array($product->productStatus?->name, ['В продаже', 'Резерв'], true);
+        return ! in_array($product->productStatus?->name, ['В продаже', 'Резерв', 'Актуализация'], true);
     }
 
     private function imageUrl(?ProductImage $image): string

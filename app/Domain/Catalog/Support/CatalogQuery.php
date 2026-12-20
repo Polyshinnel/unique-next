@@ -14,6 +14,7 @@ final class CatalogQuery
     private const PUBLIC_PRODUCT_STATUSES = [
         'В продаже',
         'Резерв',
+        'Актуализация',
     ];
 
     public const FILTER_CATEGORY = 'category';
@@ -54,6 +55,13 @@ final class CatalogQuery
     public function baseQuery(): Builder
     {
         return $this->detailQuery()
+            ->where(function (Builder $query): void {
+                $query->where('products.panel_manually_activated', true)
+                    ->orWhere(function (Builder $legacy): void {
+                        $legacy->whereNull('products.panel_manually_activated')
+                            ->whereHas('productStatus', fn (Builder $status): Builder => $status->where('name', '<>', 'Актуализация'));
+                    });
+            })
             ->whereHas(
                 'productStatus',
                 fn (Builder $query): Builder => $query->whereIn('name', self::PUBLIC_PRODUCT_STATUSES),
@@ -66,7 +74,15 @@ final class CatalogQuery
     public function detailQuery(): Builder
     {
         return Product::query()
-            ->whereNotNull('products.published_at');
+            ->whereNotNull('products.published_at')
+            ->where(function (Builder $query): void {
+                $query->whereNull('products.panel_equipment_status')
+                    ->orWhereNotIn('products.panel_equipment_status', ['Продано', 'Отказ']);
+            })
+            ->where(function (Builder $query): void {
+                $query->whereNull('products.panel_equipment_status')
+                    ->orWhereDoesntHave('productStatus', fn (Builder $status): Builder => $status->where('name', 'Продано'));
+            });
     }
 
     /**
@@ -136,11 +152,13 @@ final class CatalogQuery
         }
 
         if (($filters['price_from'] ?? null) !== null) {
-            $query->where('products.price', '>=', $filters['price_from'])->where('products.show_price', true);
+            $query->where('products.price', '>=', $filters['price_from'])->where('products.show_price', true)
+                ->whereHas('productStatus', fn (Builder $status): Builder => $status->where('name', '<>', 'Актуализация'));
         }
 
         if (($filters['price_to'] ?? null) !== null) {
-            $query->where('products.price', '<=', $filters['price_to'])->where('products.show_price', true);
+            $query->where('products.price', '<=', $filters['price_to'])->where('products.show_price', true)
+                ->whereHas('productStatus', fn (Builder $status): Builder => $status->where('name', '<>', 'Актуализация'));
         }
 
         return $query;
@@ -186,10 +204,10 @@ final class CatalogQuery
     {
         return $query
             ->orderByRaw(
-                'case when products.show_price = 1 and products.price is not null and exists (select 1 from product_statuses where product_statuses.id = products.product_status_id and product_statuses.name <> ?) then 0 else 1 end asc',
-                ['Резерв'],
+                'case when products.show_price = 1 and products.price is not null and exists (select 1 from product_statuses where product_statuses.id = products.product_status_id and product_statuses.name not in (?, ?)) then 0 else 1 end asc',
+                ['Резерв', 'Актуализация'],
             )
-            ->orderBy('products.price', $direction)
+            ->orderByRaw('case when exists (select 1 from product_statuses where product_statuses.id = products.product_status_id and product_statuses.name <> ?) then products.price end '.$direction, ['Актуализация'])
             ->orderByDesc('products.id');
     }
 

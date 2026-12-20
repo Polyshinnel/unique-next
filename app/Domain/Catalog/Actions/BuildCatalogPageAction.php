@@ -37,6 +37,7 @@ final class BuildCatalogPageAction
         ];
         $priceRangeQuery = $this->catalog->filteredQuery($category)
             ->where('products.show_price', true)
+            ->whereHas('productStatus', fn ($status) => $status->where('name', '<>', 'Актуализация'))
             ->whereNotNull('products.price');
         $priceRange = [
             'min' => $this->wholePrice($priceRangeQuery->clone()->min('products.price')),

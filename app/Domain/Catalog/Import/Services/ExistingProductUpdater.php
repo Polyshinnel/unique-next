@@ -5,6 +5,7 @@ namespace App\Domain\Catalog\Import\Services;
 use App\Domain\Catalog\Import\Data\AdvertisementData;
 use App\Domain\Catalog\Import\Resolvers\StatusResolvers;
 use App\Domain\Catalog\Import\Support\MarketingClassification;
+use App\Domain\Catalog\Import\Support\PanelLifecycle;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
@@ -52,6 +53,11 @@ final class ExistingProductUpdater
 
             foreach ($this->parser->advertisements($path) as $advertisement) {
                 $processed++;
+                if (! $advertisement->catalogPrimary) {
+                    $skipped++;
+
+                    continue;
+                }
 
                 try {
                     $product = $this->findExistingProduct($advertisement);
@@ -141,6 +147,7 @@ final class ExistingProductUpdater
     {
         $product->fill([
             ...MarketingClassification::attributes($advertisement),
+            ...PanelLifecycle::attributes($advertisement),
             'external_id' => $product->external_id ?? $advertisement->externalId,
             'product_status_id' => $advertisement->statusExternalId !== null
                 ? $this->statuses->productStatusByExternalId($advertisement->statusExternalId)?->getKey()
@@ -149,6 +156,10 @@ final class ExistingProductUpdater
             'show_price' => $advertisement->showPrice,
             'price_comment' => $advertisement->priceComment,
         ]);
+
+        if ($advertisement->manuallyActivated === true && $advertisement->publishedAt !== null) {
+            $product->published_at = $advertisement->publishedAt;
+        }
 
         if (! $product->isDirty()) {
             return false;
