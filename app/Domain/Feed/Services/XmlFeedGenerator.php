@@ -2,36 +2,59 @@
 
 namespace App\Domain\Feed\Services;
 
-use App\Domain\Catalog\Support\CatalogQuery;
 use App\Domain\Feed\Contracts\FeedGenerator;
 use App\Domain\Feed\Models\Feed;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use XMLReader;
 use XMLWriter;
 
 final class XmlFeedGenerator implements FeedGenerator
 {
+    public function __construct(
+        private readonly FeedConfiguration $configuration,
+        private readonly FeedXmlRender $renderer,
+        private readonly FeedAssortment $assortment,
+    ) {}
+
     public function generate(Feed $feed, string $path): int
     {
+        $this->configuration->validate($feed->toArray());
+
         $xml = new XMLWriter;
         if (! $xml->openUri($path)) {
             throw new RuntimeException('Unable to open feed file.');
         }
-        $xml->startDocument('1.0', 'UTF-8');
-        $xml->startElement('products');
-        $count = 0;
-        foreach (app(CatalogQuery::class)->baseQuery()->select(['products.id', 'products.name'])->lazyById(500, 'products.id', 'id') as $product) {
-            $xml->startElement('product');
-            $xml->writeElement('id', (string) $product->id);
-            $xml->writeElement('name', (string) $product->name);
-            $xml->endElement();
-            $count++;
-        }
-        $xml->endElement();
-        $xml->endDocument();
-        $xml->flush();
 
-        return $count;
+        return $this->renderer->render($feed, $xml)['count'];
+    }
+
+    public function preview(Feed $feed, int $sample = 3, ?int $productId = null): array
+    {
+        $this->configuration->validate($feed->toArray());
+        $filters = $feed->filters ?? [];
+        $count = $this->assortment->query($filters)->count();
+        $selected = $this->assortment->selected($filters);
+        if ($productId === null) {
+            $ids = $selected->limit(min($filters['limit'] ?? PHP_INT_MAX, max(1, min($sample, 10))))
+                ->pluck('products.id')->all();
+        } else {
+            $ids = DB::query()
+                ->fromSub($selected->select('products.id'), 'selected_products')
+                ->where('id', $productId)->pluck('id')->all();
+            if ($ids === []) {
+                throw new FeedRenderException('Объявление не входит в итоговый ассортимент.');
+            }
+        }
+
+        $xml = new XMLWriter;
+        $xml->openMemory();
+
+        return [
+            ...$this->renderer->render($feed, $xml, $ids),
+            'matching' => $count,
+            'selected' => min($count, $filters['limit'] ?? PHP_INT_MAX),
+        ];
     }
 
     public function validate(string $path): void

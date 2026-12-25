@@ -16,7 +16,7 @@ final class CleanFeedsCommand extends Command
     {
         foreach (new \FilesystemIterator($storage->root(), \FilesystemIterator::SKIP_DOTS) as $file) {
             $name = $file->getFilename();
-            if (! $file->isFile() || ! preg_match('/\A(?:tmp-[a-zA-Z0-9]+|feed-[a-f0-9-]+\.(?:xml|json|csv))\z/D', $name) || $file->getMTime() > now()->subDay()->timestamp) {
+            if (! $file->isFile() || ! preg_match('/\A(?:tmp-[a-zA-Z0-9]+|feed-[a-f0-9-]+\.(?:xml|yml|json|csv))\z/D', $name) || $file->getMTime() > now()->subDay()->timestamp) {
                 continue;
             }
             if (! Feed::query()->where('file_path', $name)->exists()) {

@@ -18,7 +18,7 @@ final class FeedStorage
 
     public function path(string $name): string
     {
-        if (! preg_match('/\A(?:tmp|feed)-[a-f0-9-]+\.(?:tmp|xml|json|csv)\z/D', $name)) {
+        if (! preg_match('/\A(?:tmp|feed)-[a-f0-9-]+\.(?:tmp|xml|yml|json|csv)\z/D', $name)) {
             throw new RuntimeException('Invalid feed file path.');
         }
 

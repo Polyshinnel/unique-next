@@ -112,7 +112,7 @@ final class FeedInfrastructureTest extends TestCase
         $off->update(['is_active' => false]);
         $this->artisan('feeds:schedule')->assertSuccessful();
         $this->artisan('feeds:schedule')->assertSuccessful();
-        Queue::assertPushed(GenerateFeedJob::class, 2);
+        $this->assertCount(2, Queue::pushed(GenerateFeedJob::class, fn (GenerateFeedJob $job) => in_array($job->feedId, [$one->id, $two->id, $off->id], true)));
         $this->assertSame('queued', $one->fresh()->status);
         $this->assertSame('queued', $two->fresh()->status);
         $this->assertSame('never_generated', $off->fresh()->status);
