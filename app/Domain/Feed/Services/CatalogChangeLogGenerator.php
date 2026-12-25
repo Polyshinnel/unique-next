@@ -54,14 +54,23 @@ final class CatalogChangeLogGenerator implements ChecksummedFeedGenerator
                 $this->write($stream, "\"events\":[\n");
                 $count = 0;
                 foreach ($events->lazyById(1000) as $event) {
+                    $changes = json_decode($event->changes, true, flags: JSON_THROW_ON_ERROR);
+                    $fields = json_decode($event->changed_fields, true, flags: JSON_THROW_ON_ERROR);
+                    foreach (['margin_class' => 'm_class', 'liquidity_class' => 'l_class'] as $old => $new) {
+                        if (array_key_exists($old, $changes)) {
+                            $changes[$new] = $changes[$old];
+                            unset($changes[$old]);
+                        }
+                        $fields = array_map(fn (string $field): string => $field === $old ? $new : $field, $fields);
+                    }
                     $this->write($stream, ($count === 0 ? '' : ',').CatalogChangeLog::json([
                         'id' => (int) $event->id,
                         'product_id' => (int) $event->product_id,
                         'sku' => $event->sku,
                         'type' => CatalogChangeType::from($event->event_type)->label(),
                         'occurred_at' => self::iso(CarbonImmutable::parse($event->created_at, 'UTC')),
-                        'changes' => (object) json_decode($event->changes, flags: JSON_THROW_ON_ERROR),
-                        'changed_fields' => json_decode($event->changed_fields, flags: JSON_THROW_ON_ERROR),
+                        'changes' => (object) $changes,
+                        'changed_fields' => $fields,
                     ])."\n");
                     $count++;
                 }

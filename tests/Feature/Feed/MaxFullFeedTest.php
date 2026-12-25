@@ -34,8 +34,23 @@ final class MaxFullFeedTest extends TestCase
     {
         parent::setUp();
         $this->directory = sys_get_temp_dir().'/max-full-test-'.bin2hex(random_bytes(8));
-        config(['feeds.path' => $this->directory, 'app.url' => 'https://catalog.example']);
+        config(['feeds.path' => $this->directory, 'app.url' => 'https://catalog.example', 'feeds.basic_auth.username' => 'feed-user', 'feeds.basic_auth.password' => 'feed-password']);
+        $this->withBasicAuth('feed-user', 'feed-password');
         Queue::fake();
+    }
+
+    public function test_download_requires_configured_basic_authentication(): void
+    {
+        $feed = $this->feed();
+        $this->generate($feed);
+        $url = '/feeds/'.$feed->fresh()->token;
+
+        $this->flushHeaders();
+        $this->get($url)->assertUnauthorized()->assertHeader('WWW-Authenticate', 'Basic realm="Feeds"');
+        $this->withBasicAuth('feed-user', 'wrong')->get($url)->assertUnauthorized();
+        $this->withBasicAuth('feed-user', 'feed-password')->get($url)->assertOk();
+        config(['feeds.basic_auth.password' => '']);
+        $this->get($url)->assertForbidden();
     }
 
     protected function tearDown(): void
@@ -109,7 +124,7 @@ final class MaxFullFeedTest extends TestCase
         $this->assertMatchesRegularExpression('/T.+[+-]\d\d:\d\d$/', $data['generated_at']);
 
         [$first, $second] = $data['products'];
-        $this->assertSame(['id', 'sku', 'name', 'url', 'category', 'price', 'is_public', 'is_in_public_catalog', 'listing_status', 'equipment_status', 'availability', 'condition', 'margin_class', 'liquidity_class', 'description', 'locations', 'tags', 'characteristics', 'photos', 'videos', 'created_at', 'published_at', 'updated_at', 'content_blocks', 'service_conditions', 'cover_image_url', 'location_details', 'availability_id', 'condition_id'], array_keys($first));
+        $this->assertSame(['id', 'sku', 'name', 'url', 'category', 'price', 'is_public', 'is_in_public_catalog', 'listing_status', 'equipment_status', 'availability', 'condition', 'p_class', 'm_class', 'l_class', 'description', 'locations', 'tags', 'characteristics', 'photos', 'videos', 'created_at', 'published_at', 'updated_at', 'content_blocks', 'service_conditions', 'cover_image_url', 'location_details', 'availability_id', 'condition_id'], array_keys($first));
         $this->assertSame('https://catalog.example/catalog/machines/lathes/a-7', $first['url']);
         $this->assertSame([
             'id' => $category->id, 'name' => 'Токарные', 'path' => ['machines', 'lathes'], 'title' => 'Токарные',
@@ -118,8 +133,9 @@ final class MaxFullFeedTest extends TestCase
         $this->assertSame(['amount' => 123.45, 'currency' => 'RUB', 'on_request' => false], $first['price']);
         $this->assertTrue($first['is_public']);
         $this->assertSame('В продаже', $first['equipment_status']);
-        $this->assertSame('M5', $first['margin_class']);
-        $this->assertSame('L2', $first['liquidity_class']);
+        $this->assertSame('P4', $first['p_class']);
+        $this->assertSame('M5', $first['m_class']);
+        $this->assertSame('L2', $first['l_class']);
         $this->assertSame($product->description, $first['description']);
         $this->assertSame([
             ['name' => 'Производитель', 'value' => 'Завод', 'unit' => null],
@@ -148,14 +164,14 @@ final class MaxFullFeedTest extends TestCase
         foreach (array_slice($data['products'], 1) as $withoutPrice) {
             $this->assertSame(['amount' => null, 'currency' => 'RUB', 'on_request' => true], $withoutPrice['price']);
         }
-        foreach (['sku', 'category', 'margin_class', 'liquidity_class', 'equipment_status', 'description'] as $field) {
+        foreach (['sku', 'category', 'p_class', 'm_class', 'l_class', 'equipment_status', 'description'] as $field) {
             $this->assertNull($second[$field]);
         }
         foreach (['photos', 'videos', 'characteristics', 'locations', 'tags', 'content_blocks', 'location_details'] as $field) {
             $this->assertSame([], $second[$field]);
         }
         $this->assertSame(['check' => null, 'dismantling' => null, 'loading' => null], $second['service_conditions']);
-        foreach (['manufacturer', 'model', 'country_of_origin', 'manufacture_year', '987654', 'P4', 'partnership_level', 'internal-comment', '999001', 'manager', 'supplier'] as $secret) {
+        foreach (['manufacturer', 'model', 'country_of_origin', 'manufacture_year', '987654', 'partnership_level', 'internal-comment', '999001', 'manager', 'supplier'] as $secret) {
             $this->assertStringNotContainsString($secret, $contents);
         }
     }

@@ -4,7 +4,7 @@ Max Full Feed передаёт текущий снимок объявлений 
 
 ## Получение снимка
 
-Выполните `GET` по выданному адресу `https://<домен>/feeds/<секрет>`. Ответ `200 OK` содержит готовый JSON в UTF-8. Сохраните снимок и значение заголовка `ETag`. При следующей проверке отправьте этот ETag в `If-None-Match`. Ответ `304 Not Modified` означает, что можно продолжить работу с сохранённым снимком. При `200 OK` проверьте версию, замените локальный снимок и сохраните новый ETag.
+Передайте учётные данные HTTP Basic Auth, заданные переменными `FEEDS_BASIC_AUTH_USERNAME` и `FEEDS_BASIC_AUTH_PASSWORD`. Выполните `GET` по выданному адресу `https://<домен>/feeds/<секрет>`. Ответ `200 OK` содержит готовый JSON в UTF-8. Сохраните снимок и значение заголовка `ETag`. При следующей проверке отправьте этот ETag в `If-None-Match`. Ответ `304 Not Modified` означает, что можно продолжить работу с сохранённым снимком. При `200 OK` проверьте версию, замените локальный снимок и сохраните новый ETag.
 
 Генерация выполняется по настроенному расписанию или вручную. Пока идёт обновление, доступен предыдущий опубликованный снимок. При ошибке он остаётся доступен, пока фид активен. Если экспортируемые данные совпадают, файл, `generated_at` и ETag сохраняются.
 
@@ -49,8 +49,9 @@ Max Full Feed передаёт текущий снимок объявлений 
 | `availability` | string / null | Отображаемое название наличия из `equipment_availabilities`. |
 | `condition` | string / null | Отображаемое название состояния из `equipment_states`. |
 | `availability_id`, `condition_id` | integer / null | ID записей тех же публичных справочников наличия и состояния. |
-| `margin_class` | string / null | Фактический класс из `products.margin_level`, один из `M1`–`M5`. |
-| `liquidity_class` | string / null | Фактический класс из `products.liquidity_level`, один из `L1`–`L5`. |
+| `p_class` | string / null | Фактический класс из `products.partnership_level`, один из `P1`–`P5`. |
+| `m_class` | string / null | Фактический класс из `products.margin_level`, один из `M1`–`M5`. |
+| `l_class` | string / null | Фактический класс из `products.liquidity_level`, один из `L1`–`L5`. |
 | `description` | string / null | Полное публичное описание из `products.description`. Может содержать HTML. |
 | `locations` | array of strings | Публичные названия регионов из `product_region` и `regions`. Если связи пусты, используется регион из `products.region_id`, если он задан. |
 | `location_details` | array of objects | Те же публичные регионы в том же порядке с целочисленным `id` и строковым `name`. |

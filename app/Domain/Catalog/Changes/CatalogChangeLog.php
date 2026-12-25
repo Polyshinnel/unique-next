@@ -14,7 +14,7 @@ final class CatalogChangeLog
     public const RETENTION_DAYS = 90;
 
     private const VALUE_FIELDS = [
-        'sku', 'name', 'category', 'price', 'margin_class', 'liquidity_class',
+        'sku', 'name', 'category', 'price', 'p_class', 'm_class', 'l_class',
         'listing_status', 'equipment_status', 'availability', 'condition',
         'is_public', 'is_in_public_catalog', 'url', 'availability_id', 'condition_id',
     ];

@@ -8,11 +8,11 @@ use App\Domain\Feed\Services\FeedStorage;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 final class ShowFeedController
 {
-    public function __invoke(Request $request, string $token, FeedStorage $storage, FeedFormats $formats): BinaryFileResponse
+    public function __invoke(Request $request, string $token, FeedStorage $storage, FeedFormats $formats): Response
     {
         try {
             $feed = Feed::query()->where('token', $token)->where('is_active', true)->whereNotNull('file_path')->first();
@@ -24,6 +24,17 @@ final class ShowFeedController
 
         $protectedJson = FeedFormats::isFixed($feed->format);
         abort_if($protectedJson && app()->isProduction() && ! $request->isSecure(), 404);
+
+        if ($protectedJson) {
+            $username = (string) config('feeds.basic_auth.username');
+            $password = (string) config('feeds.basic_auth.password');
+            abort_if($username === '' || $password === '', 403);
+
+            if (! hash_equals($username, (string) $request->getUser())
+                || ! hash_equals($password, (string) $request->getPassword())) {
+                return response('Unauthorized', 401, ['WWW-Authenticate' => 'Basic realm="Feeds"']);
+            }
+        }
 
         $path = $storage->path($feed->file_path);
         abort_unless(is_file($path) && ! is_link($path), 404);

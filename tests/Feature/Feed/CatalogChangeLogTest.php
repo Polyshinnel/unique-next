@@ -32,8 +32,23 @@ final class CatalogChangeLogTest extends TestCase
     {
         parent::setUp();
         $this->directory = sys_get_temp_dir().'/catalog-log-test-'.bin2hex(random_bytes(8));
-        config(['feeds.path' => $this->directory, 'app.url' => 'https://catalog.example']);
+        config(['feeds.path' => $this->directory, 'app.url' => 'https://catalog.example', 'feeds.basic_auth.username' => 'feed-user', 'feeds.basic_auth.password' => 'feed-password']);
+        $this->withBasicAuth('feed-user', 'feed-password');
         Queue::fake();
+    }
+
+    public function test_download_requires_configured_basic_authentication(): void
+    {
+        $feed = $this->feed();
+        $this->generate($feed);
+        $url = '/feeds/'.$feed->fresh()->token;
+
+        $this->flushHeaders();
+        $this->get($url)->assertUnauthorized()->assertHeader('WWW-Authenticate', 'Basic realm="Feeds"');
+        $this->withBasicAuth('feed-user', 'wrong')->get($url)->assertUnauthorized();
+        $this->withBasicAuth('feed-user', 'feed-password')->get($url)->assertOk();
+        config(['feeds.basic_auth.password' => '']);
+        $this->get($url)->assertForbidden();
     }
 
     protected function tearDown(): void
@@ -75,8 +90,9 @@ final class CatalogChangeLogTest extends TestCase
         $this->assertContains('description', $document->events[1]->changed_fields);
         $this->assertObjectNotHasProperty('description', $document->events[1]->changes);
         $this->assertSame(720000, $document->events[2]->changes->price->new->amount);
-        $this->assertSame('M3', $document->events[2]->changes->margin_class->new);
-        $this->assertSame('L2', $document->events[2]->changes->liquidity_class->new);
+        $this->assertSame('P4', $document->events[0]->changes->p_class->new);
+        $this->assertSame('M3', $document->events[2]->changes->m_class->new);
+        $this->assertSame('L2', $document->events[2]->changes->l_class->new);
         $this->assertSame(720000, $document->events[3]->changes->price->old->amount);
         $this->assertNull($document->events[3]->changes->price->new->amount);
         $this->assertTrue($document->events[3]->changes->price->new->on_request);
@@ -85,9 +101,23 @@ final class CatalogChangeLogTest extends TestCase
         $this->assertSame('Ревизия', $document->events[5]->changes->equipment_status->new);
         $this->assertMatchesRegularExpression('/\.\d{6}\+00:00$/', $document->events[6]->occurred_at);
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
-        foreach (['999777', '999888', '999999', 'hidden-comment', 'internal', 'P4', 'Заменена подача'] as $private) {
+        foreach (['999777', '999888', '999999', 'hidden-comment', 'internal', 'Заменена подача'] as $private) {
             $this->assertStringNotContainsString($private, $this->contents($feed));
         }
+    }
+
+    public function test_legacy_class_names_are_normalized_in_existing_events(): void
+    {
+        $this->machine();
+        $event = DB::table('catalog_change_events')->first();
+        DB::table('catalog_change_events')->where('id', $event->id)->update([
+            'changes' => json_encode(['margin_class' => ['old' => null, 'new' => 'M2'], 'liquidity_class' => ['old' => null, 'new' => 'L3']]),
+            'changed_fields' => json_encode(['margin_class', 'liquidity_class']),
+        ]);
+        $document = $this->generate($this->feed());
+        $this->assertSame('M2', $document->events[0]->changes->m_class->new);
+        $this->assertSame('L3', $document->events[0]->changes->l_class->new);
+        $this->assertSame(['m_class', 'l_class'], $document->events[0]->changed_fields);
     }
 
     public function test_bulk_relation_changes_are_atomic_and_technical_touches_are_ignored(): void
