@@ -29,6 +29,7 @@ return [
         'redis:default' => 60,
         'redis:imports' => 300,
         'redis:images' => 60,
+        'redis-feeds:feeds' => 300,
     ],
 
     'trim' => [
@@ -60,6 +61,17 @@ return [
     'memory_limit' => 64,
 
     'defaults' => [
+        'feeds-supervisor' => [
+            'connection' => 'redis-feeds',
+            'queue' => ['feeds'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 2,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 1800,
+            'nice' => 5,
+        ],
         'default-supervisor' => [
             'connection' => 'redis',
             'queue' => ['default'],
@@ -103,6 +115,7 @@ return [
 
     'environments' => [
         'production' => [
+            'feeds-supervisor' => ['maxProcesses' => 2],
             'default-supervisor' => [
                 'maxProcesses' => 10,
                 'balanceMaxShift' => 1,
@@ -121,6 +134,7 @@ return [
         ],
 
         'local' => [
+            'feeds-supervisor' => ['maxProcesses' => 2],
             'default-supervisor' => [
                 'maxProcesses' => 3,
             ],

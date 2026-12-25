@@ -157,7 +157,7 @@ final class ExistingProductUpdater
             'price_comment' => $advertisement->priceComment,
         ]);
 
-        if ($advertisement->manuallyActivated === true && $advertisement->publishedAt !== null) {
+        if ($advertisement->publishedAt !== null) {
             $product->published_at = $advertisement->publishedAt;
         }
 

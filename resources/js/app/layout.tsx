@@ -28,7 +28,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <html lang="ru" suppressHydrationWarning>
             <body>
                 <noscript><div><img src="https://mc.yandex.ru/watch/113672775" style={{ position: 'absolute', left: '-9999px' }} alt="" /></div></noscript>
-                <Script id="yandex-metrika" strategy="beforeInteractive">
+                <Script id="yandex-metrika" strategy="afterInteractive">
                     {`(function(m,e,t,r,i,k,a){
                         m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
                         m[i].l=1*new Date();

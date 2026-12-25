@@ -3,6 +3,9 @@
 use App\Domain\Catalog\Import\Commands\ImportProductsCommand;
 use App\Domain\Catalog\Import\Commands\UpdateExistingProductsCommand;
 use App\Domain\Catalog\Import\Commands\UpdateRevisionProductsCommand;
+use App\Domain\Feed\Commands\CleanFeedsCommand;
+use App\Domain\Feed\Commands\GenerateFeedCommand;
+use App\Domain\Feed\Commands\ScheduleFeedsCommand;
 use App\Domain\Seo\Commands\GenerateSitemapCommand;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         UpdateExistingProductsCommand::class,
         UpdateRevisionProductsCommand::class,
         GenerateSitemapCommand::class,
+        GenerateFeedCommand::class,
+        ScheduleFeedsCommand::class,
+        CleanFeedsCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();

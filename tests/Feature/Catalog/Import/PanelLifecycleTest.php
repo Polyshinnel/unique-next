@@ -17,7 +17,6 @@ final class PanelLifecycleTest extends TestCase
             'external_id' => 101,
             'name' => 'Проверочный станок',
             'title' => 'Проверочный станок',
-            'published_at' => now(),
         ]);
 
         $feed = '';
@@ -44,7 +43,13 @@ final class PanelLifecycleTest extends TestCase
 
         $address = '/api/catalog/products/'.$product->id;
         $import('В продаже', 'В продаже', 0);
-        $this->getJson('/api/catalog/page')->assertOk()->assertJsonCount(0, 'products');
+        $this->getJson('/api/catalog/page')->assertOk()->assertJsonPath('products.0.id', $product->id);
+        $this->assertNotNull($product->refresh()->published_at);
+        $product->forceFill(['panel_manually_activated' => false])->save();
+        $this->getJson('/api/catalog/page?search='.urlencode('Проверочный станок'))
+            ->assertOk()->assertJsonPath('products.0.id', $product->id);
+        $import('Резерв', 'Резерв', 0);
+        $this->getJson('/api/catalog/page')->assertOk()->assertJsonPath('products.0.id', $product->id);
         $import('В продаже', 'В продаже', 1);
         $this->getJson('/api/catalog/page')->assertOk()->assertJsonPath('products.0.price.label', '180 000 ₽');
 
@@ -54,6 +59,16 @@ final class PanelLifecycleTest extends TestCase
             ->assertJsonPath('products.0.price.amount', null);
         $this->getJson('/api/catalog/page?price_from=100')->assertOk()->assertJsonCount(0, 'products');
         $this->getJson($address)->assertOk()->assertJsonPath('price.label', 'По запросу');
+
+        $import('Актуализация', 'Актуализация', 0);
+        $this->getJson('/api/catalog/page')->assertOk()->assertJsonPath('products.0.id', $product->id);
+        $this->getJson('/api/catalog/page?search='.urlencode('Проверочный станок'))
+            ->assertOk()->assertJsonPath('products.0.id', $product->id);
+
+        $product->refresh()->forceFill(['panel_manually_activated' => null])->save();
+        $this->getJson('/api/catalog/page')->assertOk()->assertJsonPath('products.0.id', $product->id);
+        $this->getJson('/api/catalog/page?search='.urlencode('Проверочный станок'))
+            ->assertOk()->assertJsonPath('products.0.id', $product->id);
 
         $import('Ревизия', 'Ревизия', 0);
         $this->getJson('/api/catalog/page')->assertOk()->assertJsonCount(0, 'products');

@@ -38,7 +38,6 @@ final readonly class AdvertisementData
         public ?string $additionalInfo,
         public array $marketingClassification = [],
         public ?string $equipmentStatus = null,
-        public ?bool $manuallyActivated = null,
         public bool $catalogPrimary = true,
     ) {}
 }

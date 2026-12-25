@@ -73,6 +73,15 @@ return [
             'after_commit' => false,
         ],
 
+        'redis-feeds' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'feeds',
+            'retry_after' => 1900,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

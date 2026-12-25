@@ -35,3 +35,6 @@ Schedule::command('seo:generate-sitemap')
     ->environments(['production'])
     ->onOneServer()
     ->runInBackground();
+
+Schedule::command('feeds:schedule')->everyMinute()->withoutOverlapping()->onOneServer()->environments(['production']);
+Schedule::command('feeds:clean')->daily()->withoutOverlapping()->onOneServer()->environments(['production']);

@@ -9,13 +9,12 @@ final class PanelLifecycle
     /** @return array<string, bool|string|null> */
     public static function attributes(AdvertisementData $advertisement): array
     {
-        if ($advertisement->equipmentStatus === null && $advertisement->manuallyActivated === null) {
+        if ($advertisement->equipmentStatus === null) {
             return [];
         }
 
         return [
             'panel_equipment_status' => $advertisement->equipmentStatus,
-            'panel_manually_activated' => $advertisement->manuallyActivated,
         ];
     }
 }

@@ -55,13 +55,6 @@ final class CatalogQuery
     public function baseQuery(): Builder
     {
         return $this->detailQuery()
-            ->where(function (Builder $query): void {
-                $query->where('products.panel_manually_activated', true)
-                    ->orWhere(function (Builder $legacy): void {
-                        $legacy->whereNull('products.panel_manually_activated')
-                            ->whereHas('productStatus', fn (Builder $status): Builder => $status->where('name', '<>', 'Актуализация'));
-                    });
-            })
             ->whereHas(
                 'productStatus',
                 fn (Builder $query): Builder => $query->whereIn('name', self::PUBLIC_PRODUCT_STATUSES),

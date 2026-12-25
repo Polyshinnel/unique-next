@@ -11,6 +11,7 @@ services:
     working_dir: /var/www/html
     volumes:
       - storage_public_data:/var/www/html/storage/app/public
+      - feeds_data:/var/www/html/storage/app/feeds
     ports:
       - "${APP_HTTP_PORT:-28080}:80"
     environment:
@@ -83,6 +84,7 @@ services:
     command: php artisan schedule:work
     volumes:
       - storage_public_data:/var/www/html/storage/app/public
+      - feeds_data:/var/www/html/storage/app/feeds
     environment:
       APP_NAME: ${APP_NAME:-Laravel}
       APP_ENV: ${APP_ENV:-production}
@@ -145,6 +147,7 @@ services:
 
 volumes:
   storage_public_data:
+  feeds_data:
   db_data:
   redis_data:
 
