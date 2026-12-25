@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Import\Services;
 
+use App\Domain\Catalog\Changes\CatalogChangeLog;
 use App\Domain\Catalog\Import\Data\AdvertisementData;
 use App\Domain\Catalog\Import\Resolvers\StatusResolvers;
 use App\Domain\Catalog\Import\Support\MarketingClassification;
@@ -47,9 +48,11 @@ final class ExistingProductUpdater
         ]);
 
         try {
-            foreach ($this->parser->advertisementStatuses($path) as $status) {
-                $this->statuses->productStatus($status);
-            }
+            app(CatalogChangeLog::class)->transaction(function () use ($path): void {
+                foreach ($this->parser->advertisementStatuses($path) as $status) {
+                    $this->statuses->productStatus($status);
+                }
+            });
 
             foreach ($this->parser->advertisements($path) as $advertisement) {
                 $processed++;
@@ -60,16 +63,12 @@ final class ExistingProductUpdater
                 }
 
                 try {
-                    $product = $this->findExistingProduct($advertisement);
+                    $changed = app(CatalogChangeLog::class)->transaction(function () use ($advertisement): bool {
+                        $product = $this->findExistingProduct($advertisement);
 
-                    if ($product === null) {
-                        $skipped++;
-                        $this->maybeLogProgress($progress, $processed, $updated, $skipped, $failed, $advertisement);
-
-                        continue;
-                    }
-
-                    if (! $this->updateProduct($product, $advertisement)) {
+                        return $product !== null && $this->updateProduct($product, $advertisement);
+                    });
+                    if (! $changed) {
                         $skipped++;
                         $this->maybeLogProgress($progress, $processed, $updated, $skipped, $failed, $advertisement);
 

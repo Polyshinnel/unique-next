@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Feeds\Pages;
 use App\Domain\Feed\Models\Feed;
 use App\Domain\Feed\Services\FeedAssortment;
 use App\Domain\Feed\Services\FeedConfiguration;
+use App\Domain\Feed\Services\FeedFormats;
 use App\Domain\Feed\Services\FeedRenderException;
 use App\Domain\Feed\Services\XmlFeedGenerator;
 use Illuminate\Support\Facades\Validator;
@@ -22,6 +23,7 @@ trait InteractsWithFeedBuilder
     public function searchFeedProducts(string $term = '', int $page = 1, array $ids = []): array
     {
         $this->authorizeAccess();
+        abort_if(FeedFormats::isFixed($this->data['format'] ?? null), 404);
         Validator::make(['ids' => $ids], ['ids' => 'array|max:20', 'ids.*' => 'integer|min:1'])->validate();
 
         return app(FeedAssortment::class)->search($term, $page, $ids);
@@ -30,6 +32,7 @@ trait InteractsWithFeedBuilder
     public function countFeedAssortment(): void
     {
         $this->authorizeAccess();
+        abort_if(FeedFormats::isFixed($this->data['format'] ?? null), 404);
         $filters = $this->data['filters'] ?? [];
 
         try {
@@ -44,6 +47,7 @@ trait InteractsWithFeedBuilder
     public function previewFeed(): void
     {
         $this->authorizeAccess();
+        abort_if(FeedFormats::isFixed($this->data['format'] ?? null), 404);
 
         try {
             $input = Validator::make($this->data ?? [], [
@@ -65,6 +69,10 @@ trait InteractsWithFeedBuilder
 
     protected function validateFeedConfiguration(array $data): array
     {
+        if (FeedFormats::isFixed($data['format'] ?? null)) {
+            return [...$data, 'settings' => null, 'filters' => null, 'mapping' => null];
+        }
+
         try {
             app(FeedConfiguration::class)->validate(array_intersect_key($this->data ?? [], array_flip(['settings', 'filters', 'mapping'])));
         } catch (ValidationException $exception) {

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Import\Services;
 
+use App\Domain\Catalog\Changes\CatalogChangeLog;
 use App\Domain\Catalog\Import\Data\AdvertisementData;
 use App\Domain\Catalog\Import\Resolvers\CategoryResolver;
 use App\Domain\Catalog\Import\Resolvers\ManagerResolver;
@@ -12,7 +13,6 @@ use App\Domain\Catalog\Import\Services\Concerns\WritesProductFromAdvertisement;
 use App\Domain\Catalog\Import\Support\MarketingClassification;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -65,7 +65,7 @@ final class ProductFeedImporter
         ]);
 
         try {
-            $referenceCounts = $this->importReferences($path);
+            $referenceCounts = app(CatalogChangeLog::class)->transaction(fn () => $this->importReferences($path));
 
             Log::info('Catalog import references imported.', [
                 'url' => $url,
@@ -85,7 +85,7 @@ final class ProductFeedImporter
                 try {
                     $wasCreated = false;
 
-                    DB::transaction(function () use ($advertisement, $updateExisting, &$skipped, &$wasCreated): void {
+                    app(CatalogChangeLog::class)->transaction(function () use ($advertisement, $updateExisting, &$skipped, &$wasCreated): void {
                         $product = $this->findExistingProduct($advertisement);
 
                         if ($product !== null && ! $updateExisting) {

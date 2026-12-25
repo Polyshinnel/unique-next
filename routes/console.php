@@ -38,3 +38,5 @@ Schedule::command('seo:generate-sitemap')
 
 Schedule::command('feeds:schedule')->everyMinute()->withoutOverlapping()->onOneServer()->environments(['production']);
 Schedule::command('feeds:clean')->daily()->withoutOverlapping()->onOneServer()->environments(['production']);
+
+Schedule::command('catalog:clean-change-log')->daily()->withoutOverlapping()->onOneServer()->environments(['production']);

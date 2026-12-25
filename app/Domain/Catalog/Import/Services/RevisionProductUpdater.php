@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Import\Services;
 
+use App\Domain\Catalog\Changes\CatalogChangeLog;
 use App\Domain\Catalog\Import\Data\AdvertisementData;
 use App\Domain\Catalog\Import\Resolvers\CategoryResolver;
 use App\Domain\Catalog\Import\Resolvers\ManagerResolver;
@@ -11,7 +12,6 @@ use App\Domain\Catalog\Import\Resolvers\TagResolver;
 use App\Domain\Catalog\Import\Services\Concerns\WritesProductFromAdvertisement;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -42,7 +42,7 @@ final class RevisionProductUpdater
     ) {}
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
+     * @param  null|callable(string, array<string, mixed>): void  $progress
      */
     public function update(string $url, ?callable $progress = null): ExistingProductUpdateResult
     {
@@ -66,7 +66,7 @@ final class RevisionProductUpdater
         ]);
 
         try {
-            $referenceCounts = $this->importReferences($path);
+            $referenceCounts = app(CatalogChangeLog::class)->transaction(fn () => $this->importReferences($path));
 
             Log::info('Revision product references imported.', [
                 'url' => $url,
@@ -83,18 +83,21 @@ final class RevisionProductUpdater
                 }
 
                 try {
-                    $product = $this->findExistingProduct($advertisement);
+                    $changed = app(CatalogChangeLog::class)->transaction(function () use ($advertisement): bool {
+                        $product = $this->findExistingProduct($advertisement);
+                        if ($product === null) {
+                            return false;
+                        }
+                        $this->updateProduct($product, $advertisement);
 
-                    if ($product === null) {
+                        return true;
+                    });
+                    if (! $changed) {
                         $skipped++;
                         $this->maybeLogProgress($progress, $processed, $updated, $skipped, $failed, $advertisement);
 
                         continue;
                     }
-
-                    DB::transaction(function () use ($product, $advertisement): void {
-                        $this->updateProduct($product, $advertisement);
-                    });
 
                     $updated++;
                     $this->maybeLogProgress($progress, $processed, $updated, $skipped, $failed, $advertisement);
@@ -183,7 +186,7 @@ final class RevisionProductUpdater
     }
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
+     * @param  null|callable(string, array<string, mixed>): void  $progress
      */
     private function maybeLogProgress(
         ?callable $progress,
@@ -211,8 +214,8 @@ final class RevisionProductUpdater
     }
 
     /**
-     * @param null|callable(string, array<string, mixed>): void $progress
-     * @param array<string, mixed> $context
+     * @param  null|callable(string, array<string, mixed>): void  $progress
+     * @param  array<string, mixed>  $context
      */
     private function reportProgress(?callable $progress, string $event, array $context): void
     {

@@ -206,7 +206,7 @@ final class FeedSources
         return rtrim((string) config('app.url'), '/').'/'.ltrim($path, '/');
     }
 
-    private function mediaUrl(?string $path): ?string
+    public function mediaUrl(?string $path): ?string
     {
         if (blank($path)) {
             return null;
@@ -221,7 +221,7 @@ final class FeedSources
         return $this->url(str_starts_with($path, '/') ? $path : '/storage/'.$path);
     }
 
-    private function photoUrl(ProductImage $photo): ?string
+    public function photoUrl(ProductImage $photo): ?string
     {
         return $this->mediaUrl($photo->file_path ?: $photo->file_url);
     }
@@ -240,14 +240,20 @@ final class FeedSources
         }
     }
 
-    private function videos(Product $product): array
+    public function videos(Product $product, bool $includeVideoElements = false): array
     {
         $links = [];
-        foreach ($this->html($product->description)?->query('//iframe[@src] | //video[@src] | //video/source[@src] | //a[@href]') ?: [] as $node) {
+        $selector = '//iframe[@src] | //video[@src] | //video/source[@src] | //a[@href]';
+        foreach ($this->html($product->description)?->query($selector) ?: [] as $node) {
             $link = $node->getAttribute($node->nodeName === 'a' ? 'href' : 'src');
             $host = strtolower((string) parse_url($link, PHP_URL_HOST));
             if (preg_match('~^https?://~i', $link) && in_array($host, ['youtube.com', 'www.youtube.com', 'youtu.be', 'rutube.ru', 'vkvideo.ru', 'www.vkvideo.ru'], true)) {
                 $links[$link] = $link;
+            } elseif ($includeVideoElements && in_array($node->nodeName, ['video', 'source'], true)) {
+                $url = $this->mediaUrl($link);
+                if ($url !== null) {
+                    $links[$url] = $url;
+                }
             }
         }
 
@@ -273,29 +279,50 @@ final class FeedSources
             return $this->characteristics;
         }
 
+        $this->characteristicsProduct = $product;
+
+        return $this->characteristics = $this->readCharacteristics($product, structuredOnly: false);
+    }
+
+    /** @return list<array{name: string, value: string}> */
+    public function structuredCharacteristics(Product $product): array
+    {
+        return $this->readCharacteristics($product, structuredOnly: true);
+    }
+
+    private function readCharacteristics(Product $product, bool $structuredOnly): array
+    {
         $items = [];
+        $selector = $structuredOnly
+            ? '//tr | //li[not(ancestor::td) and not(ancestor::th) and not(.//li)] | //p[not(ancestor::td) and not(ancestor::th) and not(ancestor::li)]'
+            : '//tr | //li | //p[not(ancestor::td) and not(ancestor::li)]';
         foreach ([$product->mainCharacteristics?->content, $product->technicalCharacteristics?->content] as $content) {
-            foreach ($this->html($content)?->query('//tr | //li | //p[not(ancestor::td) and not(ancestor::li)]') ?: [] as $row) {
+            foreach ($this->html($content)?->query($selector) ?: [] as $row) {
                 if ($row->nodeName === 'tr') {
                     $cells = (new DOMXPath($row->ownerDocument))->query('./th | ./td', $row);
                     if ($cells->length !== 2 || $cells->item(1)->nodeName !== 'td') {
                         continue;
                     }
                     $parts = [$cells->item(0)->textContent, $cells->item(1)->textContent];
+                } elseif ($structuredOnly) {
+                    $parts = preg_split('/\t+/u', trim($row->textContent), 2);
                 } else {
                     $parts = preg_split('/\s*[:：]\s*/u', trim($row->textContent), 2);
                 }
 
                 if (count($parts) === 2 && trim($parts[0]) !== '' && trim($parts[1]) !== '') {
                     $name = trim($parts[0]);
-                    $items[mb_strtolower($name)] ??= ['name' => $name, 'value' => trim($parts[1])];
+                    $item = ['name' => $name, 'value' => trim($parts[1])];
+                    if ($structuredOnly) {
+                        $items[] = $item;
+                    } else {
+                        $items[mb_strtolower($name)] ??= $item;
+                    }
                 }
             }
         }
 
-        $this->characteristicsProduct = $product;
-
-        return $this->characteristics = array_values($items);
+        return array_values($items);
     }
 
     private function html(?string $content): ?DOMXPath

@@ -6,7 +6,10 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\EquipmentAvailability;
 use App\Domain\Catalog\Models\EquipmentState;
 use App\Domain\Catalog\Models\ProductStatus;
+use App\Domain\Feed\Models\Feed;
+use App\Domain\Feed\Services\CatalogChangeLogGenerator;
 use App\Domain\Feed\Services\FeedConfiguration;
+use App\Domain\Feed\Services\FeedFormats;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Repeater;
@@ -31,15 +34,23 @@ final class FeedForm
                 Tab::make('Основное')->columns(2)->schema([
                     TextInput::make('name')->label('Название')->required()->maxLength(255),
                     TextInput::make('identifier')->label('Идентификатор')->required()->maxLength(255)->alphaDash()->unique(ignoreRecord: true),
-                    Select::make('format')->label('Формат')->options(['xml' => 'XML', 'yml' => 'YML'])->default('xml')->required(),
+                    Select::make('format')->label('Формат')
+                        ->options(fn (?Feed $record): array => match (true) {
+                            $record === null => ['xml' => 'XML', 'yml' => 'YML', ...FeedFormats::FIXED_LABELS],
+                            FeedFormats::isFixed($record->format) => [$record->format => FeedFormats::FIXED_LABELS[$record->format]],
+                            default => ['xml' => 'XML', 'yml' => 'YML'],
+                        })
+                        ->default('xml')->required()->live(),
                     Toggle::make('is_active')->label('Активен')->default(true),
                     TextInput::make('interval_minutes')->label('Интервал обновления, минут')->integer()->minValue(1)->nullable()
-                        ->helperText('Оставьте пустым, чтобы отключить автоматическое обновление.'),
+                        ->helperText(fn (Get $get): string => $get('format') === CatalogChangeLogGenerator::FORMAT
+                            ? 'Оставьте пустым для ручного запуска. Журнал также обновляется после очистки истории.'
+                            : 'Оставьте пустым, чтобы отключить автоматическое обновление.'),
                 ]),
-                Tab::make('Ассортимент')->schema(self::assortment()),
-                Tab::make('Структура')->schema(self::structure()),
-                Tab::make('Поля и значения')->schema(self::mappings()),
-                Tab::make('Предпросмотр')->schema([
+                Tab::make('Ассортимент')->hidden(fn (Get $get) => FeedFormats::isFixed($get('format')))->schema(self::assortment()),
+                Tab::make('Структура')->hidden(fn (Get $get) => FeedFormats::isFixed($get('format')))->schema(self::structure()),
+                Tab::make('Поля и значения')->hidden(fn (Get $get) => FeedFormats::isFixed($get('format')))->schema(self::mappings()),
+                Tab::make('Предпросмотр')->hidden(fn (Get $get) => FeedFormats::isFixed($get('format')))->schema([
                     Group::make([
                         self::productPicker('preview_product', 'Объявление для проверки')->dehydrated(false),
                         TextInput::make('preview_sample')->label('Объявлений в примере')->integer()->minValue(1)->maxValue(10)->default(3)->dehydrated(false),

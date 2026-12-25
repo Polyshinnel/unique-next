@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Catalog\Changes\CleanCatalogChangeLogCommand;
 use App\Domain\Catalog\Import\Commands\ImportProductsCommand;
 use App\Domain\Catalog\Import\Commands\UpdateExistingProductsCommand;
 use App\Domain\Catalog\Import\Commands\UpdateRevisionProductsCommand;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         GenerateFeedCommand::class,
         ScheduleFeedsCommand::class,
         CleanFeedsCommand::class,
+        CleanCatalogChangeLogCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();

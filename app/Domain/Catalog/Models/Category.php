@@ -2,12 +2,15 @@
 
 namespace App\Domain\Catalog\Models;
 
+use App\Domain\Catalog\Changes\TracksCatalogChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Category extends Model
 {
+    use TracksCatalogChanges;
+
     protected $table = 'categories';
 
     /**

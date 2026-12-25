@@ -13,7 +13,20 @@ final class FeedStorage
             throw new RuntimeException('Unable to create feed storage.');
         }
 
-        return $root;
+        $resolved = realpath($root);
+        if ($resolved === false) {
+            throw new RuntimeException('Unable to resolve feed storage.');
+        }
+
+        $publicRoots = [public_path(), config('filesystems.disks.public.root'), ...array_values(config('filesystems.links', []))];
+        foreach ($publicRoots as $directory) {
+            $public = is_string($directory) ? realpath($directory) : false;
+            if ($public !== false && ($resolved === $public || str_starts_with($resolved, $public.'/'))) {
+                throw new RuntimeException('Feed storage must be outside public directories.');
+            }
+        }
+
+        return $resolved;
     }
 
     public function path(string $name): string

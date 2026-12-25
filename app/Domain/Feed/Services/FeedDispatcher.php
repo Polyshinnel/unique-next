@@ -17,7 +17,8 @@ final class FeedDispatcher
             if (! $feed || ! $feed->is_active || ($feed->run_id && $feed->run_expires_at?->isFuture())) {
                 return null;
             }
-            if ($scheduled && (! $feed->interval_minutes || $feed->next_run_at?->isFuture())) {
+            $cleanupRefresh = $feed->format === CatalogChangeLogGenerator::FORMAT && $feed->next_run_at !== null;
+            if ($scheduled && ((! $feed->interval_minutes && ! $cleanupRefresh) || $feed->next_run_at?->isFuture())) {
                 return null;
             }
             $run = (string) Str::uuid();

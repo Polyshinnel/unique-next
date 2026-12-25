@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Models;
 
+use App\Domain\Catalog\Changes\TracksCatalogChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -13,6 +14,7 @@ use Illuminate\Support\Str;
 final class Product extends Model
 {
     use SoftDeletes;
+    use TracksCatalogChanges;
 
     protected $table = 'products';
 

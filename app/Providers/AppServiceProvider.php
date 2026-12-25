@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Banner\Models\Banner;
 use App\Domain\Banner\Observers\BannerObserver;
+use App\Domain\Catalog\Changes\CatalogChangeLog;
 use App\Domain\Shipment\Models\ShipmentImage;
 use App\Domain\Shipment\Observers\ShipmentImageObserver;
 use Illuminate\Support\Facades\URL;
@@ -17,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(CatalogChangeLog::class);
     }
 
     /**

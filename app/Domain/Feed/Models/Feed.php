@@ -2,12 +2,16 @@
 
 namespace App\Domain\Feed\Models;
 
+use App\Domain\Feed\Services\FeedFormats;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 final class Feed extends Model
 {
     protected $fillable = ['name', 'identifier', 'format', 'is_active', 'settings', 'filters', 'mapping', 'interval_minutes'];
+
+    protected $hidden = ['token'];
 
     protected function casts(): array
     {
@@ -20,6 +24,10 @@ final class Feed extends Model
             $feed->token = bin2hex(random_bytes(32));
         });
         self::updating(function (self $feed): void {
+            $previousFormat = $feed->getRawOriginal('format');
+            if ($previousFormat !== null && $feed->isDirty('format') && (FeedFormats::isFixed($feed->format) || FeedFormats::isFixed($previousFormat))) {
+                throw new LogicException('Create a separate feed for a fixed JSON format.');
+            }
             if ($feed->isDirty(['identifier', 'format', 'is_active', 'settings', 'filters', 'mapping'])) {
                 $feed->config_version = DB::raw('config_version + 1');
             }
@@ -39,8 +47,13 @@ final class Feed extends Model
         });
     }
 
+    public function rotateToken(): void
+    {
+        $this->forceFill(['token' => bin2hex(random_bytes(32))])->save();
+    }
+
     public function getPublicUrlAttribute(): ?string
     {
-        return $this->is_active && $this->file_path ? url('/feeds/'.$this->token) : null;
+        return $this->is_active && $this->file_path ? rtrim((string) config('app.url'), '/').'/feeds/'.$this->token : null;
     }
 }

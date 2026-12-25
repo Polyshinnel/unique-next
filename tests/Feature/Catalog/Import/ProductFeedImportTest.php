@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Catalog\Import;
 
+use App\Domain\Catalog\Import\Jobs\ImportProductsJob;
 use App\Domain\Catalog\Import\Services\ProductFeedImporter;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +24,10 @@ final class ProductFeedImportTest extends TestCase
 
         $firstRun = $importer->import('https://panel.uniqset.com/feed.xml');
         $secondRun = $importer->import('https://panel.uniqset.com/feed.xml');
+        $job = new ImportProductsJob('https://panel.uniqset.com/feed.xml', updateExisting: true);
+        $job->handle($importer);
+        $job->handle($importer);
+        self::assertDatabaseCount('catalog_change_events', 1);
 
         self::assertSame(1, $firstRun->created);
         self::assertSame(0, $firstRun->skipped);

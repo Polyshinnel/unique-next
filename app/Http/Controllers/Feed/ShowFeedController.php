@@ -5,17 +5,43 @@ namespace App\Http\Controllers\Feed;
 use App\Domain\Feed\Models\Feed;
 use App\Domain\Feed\Services\FeedFormats;
 use App\Domain\Feed\Services\FeedStorage;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ShowFeedController
 {
-    public function __invoke(string $token, FeedStorage $storage, FeedFormats $formats): BinaryFileResponse
+    public function __invoke(Request $request, string $token, FeedStorage $storage, FeedFormats $formats): BinaryFileResponse
     {
-        abort_unless((bool) preg_match('/\A[a-f0-9]{64}\z/D', $token), 404);
-        $feed = Feed::query()->where('token', $token)->where('is_active', true)->whereNotNull('file_path')->firstOrFail();
-        $path = $storage->path($feed->file_path);
-        abort_unless(is_file($path), 404);
+        try {
+            $feed = Feed::query()->where('token', $token)->where('is_active', true)->whereNotNull('file_path')->first();
+        } catch (QueryException) {
+            Log::error('Feed access lookup failed.');
+            abort(503);
+        }
+        abort_unless($feed, 404);
 
-        return response()->file($path, ['Content-Type' => $formats->resolve(pathinfo($feed->file_path, PATHINFO_EXTENSION))->contentType(), 'X-Robots-Tag' => 'noindex', 'X-Content-Type-Options' => 'nosniff']);
+        $protectedJson = FeedFormats::isFixed($feed->format);
+        abort_if($protectedJson && app()->isProduction() && ! $request->isSecure(), 404);
+
+        $path = $storage->path($feed->file_path);
+        abort_unless(is_file($path) && ! is_link($path), 404);
+
+        $format = $protectedJson ? $feed->format : pathinfo($feed->file_path, PATHINFO_EXTENSION);
+        $response = response()->file($path, [
+            'Content-Type' => $formats->resolve($format)->contentType(),
+            'X-Robots-Tag' => $protectedJson ? 'noindex, nofollow' : 'noindex',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        if ($protectedJson) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+            $response->headers->remove('Last-Modified');
+            $response->setEtag($feed->file_path);
+            $response->isNotModified($request);
+        }
+
+        return $response;
     }
 }

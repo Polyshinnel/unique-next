@@ -2,6 +2,7 @@
 
 namespace App\Domain\Feed\Jobs;
 
+use App\Domain\Feed\Contracts\ChecksummedFeedGenerator;
 use App\Domain\Feed\Models\Feed;
 use App\Domain\Feed\Services\FeedFormats;
 use App\Domain\Feed\Services\FeedStorage;
@@ -56,8 +57,12 @@ final class GenerateFeedJob implements ShouldQueue
             $generator = $formats->resolve($feed->format);
             $temporary = $storage->temporary();
             $count = $generator->generate($feed, $temporary);
-            $generator->validate($temporary);
-            $checksum = hash_file('sha256', $temporary);
+            if ($generator instanceof ChecksummedFeedGenerator) {
+                $checksum = $generator->contentChecksum($temporary);
+            } else {
+                $generator->validate($temporary);
+                $checksum = hash_file('sha256', $temporary);
+            }
             if ($checksum === false) {
                 throw new RuntimeException('Unable to checksum feed.');
             }
@@ -73,7 +78,8 @@ final class GenerateFeedJob implements ShouldQueue
                 }
                 $existing = $current->file_path && is_file($storage->path($current->file_path));
                 if ($current->checksum !== $checksum || ! $existing) {
-                    $name = 'feed-'.Str::uuid().'.'.$feed->format;
+                    $extension = FeedFormats::isFixed($feed->format) ? 'json' : $feed->format;
+                    $name = 'feed-'.Str::uuid().'.'.$extension;
                     if (! rename($temporary, $storage->path($name))) {
                         throw new RuntimeException('Unable to publish feed file.');
                     }
